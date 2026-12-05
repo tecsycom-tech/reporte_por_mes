@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte Evolutivo Mensual — Peru Fibra</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23FF5A0A'/%3E%3Cg fill='none' stroke='white' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 17V10'/%3E%3Cpath d='M12 17V7'/%3E%3Cpath d='M18 17v-4'/%3E%3C/g%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Chart.js y Plugin DataLabels para mostrar valores sobre las barras y líneas -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Identidad Peru Fibra */
+    --brand-orange: #FF5A0A;
+    --brand-orange-hover: #E04E07;
+    --brand-orange-soft: rgba(255, 90, 10, 0.08);
+    --brand-orange-glow: rgba(255, 90, 10, 0.15);
+    
+    /* Paleta Base Clara */
+    --bg: #F8FAFC;
+    --panel: #FFFFFF;
+    --panel-hover: #F1F5F9;
+    --panel-2: #F8FAFC;
+    --line: #E2E8F0;
+    --line-subtle: #F1F5F9;
+    
+    /* Tipografía */
+    --text: #0F172A;
+    --text-muted: #64748B;
+    --text-dim: #94A3B8;
+    
+    /* Métricas */
+    --teal: #0D9488;
+    --teal-soft: rgba(13, 148, 136, 0.1);
+    --amber: #D97706;
+    --amber-soft: rgba(217, 119, 6, 0.1);
+    --red: #E11D48;
+    --red-soft: rgba(225, 29, 72, 0.1);
+    --green: #16A34A;
+    --green-soft: rgba(22, 163, 74, 0.1);
+    --purple: #7C3AED;
+    --purple-soft: rgba(124, 58, 237, 0.1);
+    
+    /* Sombras Elevadas */
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .wrap {
+    max-width: 1900px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 32px;
+    flex: 1;
+  }
+
+  /* HEADER CLARO */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    padding: 20px 28px;
+    margin-bottom: 28px;
+    background: var(--panel);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--line);
+  }
+
+  .brand-block {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+    background: var(--brand-orange);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px var(--brand-orange-glow);
+    flex-shrink: 0;
+  }
+
+  .brand-logo svg {
+    width: 24px;
+    height: 24px;
+    fill: #FFFFFF;
+  }
+
+  .brand-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: .04em;
+    color: var(--brand-orange);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+
+  .brand-eyebrow .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--brand-orange);
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 4px;
+    max-width: 600px;
+  }
+
+  .sync-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* FILTROS */
+  .filters {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 28px;
+    background: var(--panel);
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .filters label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-right: 6px;
+    font-weight: 700;
+  }
+
+  select, input[type=text] {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s ease;
+  }
+
+  select:focus, input[type=text]:focus {
+    border-color: var(--brand-orange);
+    background: var(--panel);
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+  }
+
+  .btn {
+    background: var(--brand-orange);
+    color: #FFFFFF;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s ease;
+    box-shadow: 0 4px 12px var(--brand-orange-glow);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn:hover { background: var(--brand-orange-hover); }
+
+  .btn.secondary {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    box-shadow: none;
+  }
+
+  .btn.secondary:hover {
+    background: var(--panel-hover);
+    border-color: var(--line);
+  }
+
+  /* SECCIÓN DEL GRÁFICO EVOLUTIVO COMBINADO */
+  .chart-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .chart-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .chart-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--brand-orange-soft);
+    color: var(--brand-orange);
+    border: 1px solid rgba(255, 90, 10, 0.2);
+  }
+
+  .chart-container {
+    position: relative;
+    height: 380px;
+    width: 100%;
+  }
+
+  /* TARJETAS KPI */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 14px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+  }
+
+  .kpi .kpi-icon {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 36px;
+    height: 36px;
+    color: var(--accent, var(--brand-orange));
+    opacity: .12;
+  }
+
+  .kpi .kpi-icon svg { width: 100%; height: 100%; }
+
+  .kpi .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kpi .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text);
+    position: relative;
+    z-index: 1;
+    line-height: 1;
+  }
+
+  .kpi .sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    font-weight: 600;
+    position: relative;
+    z-index: 1;
+  }
+
+  .kpi .sub-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 8px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    position: relative;
+    z-index: 1;
+    background: var(--accent-soft, var(--panel-2));
+    color: var(--accent, var(--text-muted));
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* LAYOUT Y PANELES DUALES */
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media(max-width: 1400px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+  @media(max-width: 1024px) { .panels { grid-template-columns: 1fr; } }
+  @media(max-width: 600px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .panel-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .panel h2 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 4px;
+    color: var(--text);
+  }
+
+  .panel .panel-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 0;
+  }
+
+  .selected-tec-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--brand-orange-soft);
+    border: 1px solid rgba(255, 90, 10, 0.3);
+    color: var(--brand-orange);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .selected-tec-banner button {
+    background: var(--brand-orange);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+  }
+
+  /* BARCHART NATIVO */
+  .barchart {
+    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 48px;
+    align-items: center;
+    gap: 10px;
+    border-radius: 6px;
+    padding: 2px 4px;
+    transition: background .15s ease;
+  }
+
+  .bar-row.clickable { cursor: pointer; }
+  .bar-row.clickable:hover { background: var(--panel-hover); }
+  .bar-row.active-row {
+    background: var(--brand-orange-soft);
+    outline: 1px solid rgba(255, 90, 10, 0.35);
+  }
+
+  .bar-label {
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bar-track {
+    background: var(--panel-2);
+    border-radius: 6px;
+    height: 14px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    min-width: 2px;
+  }
+
+  .bar-fill.ok { background: var(--green); }
+  .bar-fill.bad { background: var(--red); }
+
+  .bar-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  .table-scroll { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  thead th {
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 11px;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel-2);
+    cursor: pointer;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    user-select: none;
+  }
+
+  thead th:hover { color: var(--brand-orange); }
+
+  tbody td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line-subtle);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  tbody tr.clickable-row { cursor: pointer; transition: background .12s ease; }
+  tbody tr:hover td { background: var(--panel-hover); }
+  tbody tr.selected-row td {
+    background: var(--brand-orange-soft) !important;
+    color: var(--brand-orange);
+    font-weight: 700;
+  }
+
+  tbody td:first-child {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-weight: 700;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  tbody tr.total-row td {
+    font-weight: 800;
+    border-top: 2px solid var(--line);
+    background: var(--panel-2);
+  }
+
+  .pill {
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .pill.ok {
+    background: var(--green-soft);
+    color: var(--green);
+    border: 1px solid rgba(22, 163, 74, 0.2);
+  }
+
+  .pill.bad {
+    background: var(--red-soft);
+    color: var(--red);
+    border: 1px solid rgba(225, 29, 72, 0.2);
+  }
+
+  .flag-proc { color: var(--purple); font-weight: 700; }
+
+  .empty {
+    border: 2px dashed var(--line);
+    padding: 70px 30px;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--panel);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .empty .big {
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  footer {
+    padding: 24px 32px;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  footer::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: var(--brand-orange);
+    border-radius: 50%;
+  }
+
+  footer code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--panel-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--brand-orange);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand-block">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+      </div>
+      <div>
+        <div class="brand-eyebrow"><span class="dot"></span>TECSYCOM · EVOLUTIVO MULTI-MES</div>
+        <h1>Reporte Evolutivo General</h1>
+        <div class="subtitle">Evolutivo histórico por mes de efectividad, reprogramaciones y cancelaciones — con detalle por zona y técnico.</div>
+      </div>
+    </div>
+
+    <div class="sync-control">
+      <div class="filter-group">
+        <label for="fMesSheet">VER DETALLE DEL MES:</label>
+        <select id="fMesSheet"></select>
+      </div>
+      <button class="btn" id="btnSincronizar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.65-5.65"/></svg>
+        Sincronizar Todo
+      </button>
+    </div>
+  </header>
+
+  <!-- PANEL DE GRÁFICO EVOLUTIVO COMBINADO CON ETIQUETAS -->
+  <div class="chart-panel">
+    <div class="chart-header">
+      <div>
+        <h2 id="chartTitle" style="font-size: 18px; font-weight: 800; margin: 0; color: var(--text);">Evolutivo Historico Mensual</h2>
+        <div id="chartSubtitle" style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Comparativa de Órdenes Asignadas vs Finalizadas (con cantidades) y % de Efectividad (con porcentajes)</div>
+      </div>
+      <div class="chart-controls">
+        <span id="chartActiveBadge" class="chart-badge" style="display:none;"></span>
+        <div class="filter-group">
+          <label for="fChartModo" style="font-size:12px; color:var(--text-muted); font-weight:700; margin-right:6px;">AGRUPACIÓN:</label>
+          <select id="fChartModo">
+            <option value="mensual">Histórico por Meses</option>
+            <option value="diario">Días del Mes Seleccionado</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="chart-container">
+      <canvas id="evolutivoChart"></canvas>
+    </div>
+  </div>
+
+  <div class="filters" id="filtersBar" style="display:none;">
+    <div class="filter-group">
+      <label for="fNegocio">NEGOCIO</label>
+      <select id="fNegocio"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fTramo">TRAMO</label>
+      <select id="fTramo"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fCuadrilla">CUADRILLA</label>
+      <select id="fCuadrilla"><option value="">Todas</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fBuscar">Buscar</label>
+      <input type="text" id="fBuscar" placeholder="zona o técnico…">
+    </div>
+    <button class="btn secondary" id="btnReset">Limpiar filtros</button>
+    <button class="btn" id="btnExport" style="margin-left:auto;">Exportar a Excel</button>
+  </div>
+
+  <div id="kpiSection"></div>
+
+  <div id="content">
+    <div class="empty">
+      <div class="big" id="statusMessage">Cargando datos evolutivos de Google Sheets…</div>
+      Descargando información multi-mes.
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Efectividad = Finalizado ÷ Asignados · Productividad = (Finalizado + Cancelado + Reprograma) ÷ Asignados · Meta: <code>55%</code>.
+</footer>
+
+<script>
+(function(){
+  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzfMX_pyNVgxMbzRMKfJ5dONpBdh3RVNZSY8769QwD7YtIkOzn27PrFXb6PFQyYDgIMSg/exec";
+  const OBJETIVO = 0.55;
+  const TECNICO_ALIAS = { "MARCO VALENCIA": "SERGIO ALVARADO" };
+
+  let monthList = [];
+  let multiMonthData = {}; 
+  let rawRows = [];
+  let sortState = { zona: {key:'efectividad', dir:-1}, tecnico: {key:'efectividad', dir:-1} };
+  let layoutBuilt = false;
+  let evolutivoChartInstance = null;
+
+  function initMonthSelector() {
+    const sel = document.getElementById('fMesSheet');
+    const now = new Date();
+    
+    monthList = [];
+    let optionsHtml = '';
+    for (let i = 5; i >= 0; i--) {
+      let d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      let m = String(d.getMonth() + 1).padStart(2, '0');
+      let y = d.getFullYear();
+      let sheetName = `Data_${m}_${y}`;
+      let labelName = d.toLocaleString('es', { month: 'short', year: 'numeric' }).toUpperCase();
+      monthList.push({ sheetName, labelName, month: m, year: y });
+    }
+
+    const optionsForSelect = [...monthList].reverse();
+    optionsHtml = optionsForSelect.map(item => `<option value="${item.sheetName}">${item.labelName} (${item.sheetName})</option>`).join('');
+    sel.innerHTML = optionsHtml;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    initMonthSelector();
+    fetchAllMonthsData();
+  });
+
+  // Al cambiar el mes en el filtro: actualiza detalle, repuebla filtros y cambia el gráfico a los días de ese mes
+  document.getElementById('fMesSheet').addEventListener('change', () => {
+    const selectedSheet = document.getElementById('fMesSheet').value;
+    document.getElementById('fChartModo').value = 'diario';
+    if (multiMonthData[selectedSheet]) {
+      rawRows = multiMonthData[selectedSheet].rows;
+      populateFilters(rawRows);
+      render();
+    } else {
+      fetchSingleSheet(selectedSheet);
+    }
+  });
+
+  document.getElementById('fChartModo').addEventListener('change', () => {
+    renderEvolutivoChart();
+  });
+
+  document.getElementById('btnSincronizar').addEventListener('click', fetchAllMonthsData);
+
+  async function fetchAllMonthsData() {
+    document.getElementById('filtersBar').style.display = 'none';
+    document.getElementById('kpiSection').innerHTML = '';
+    document.getElementById('content').innerHTML = `
+      <div class="empty">
+        <div class="big" id="statusMessage">Sincronizando evolutivo multi-mes…</div>
+        Consultando información histórica de Google Sheets.
+      </div>`;
+
+    multiMonthData = {};
+
+    const fetchPromises = monthList.map(item => {
+      const url = `${WEB_APP_URL}?sheet=${encodeURIComponent(item.sheetName)}`;
+      return fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          if (!data.error && Array.isArray(data) && data.length > 0) {
+            const normalized = normalizeRows(data);
+            const aggregated = aggregate(normalized, r => 'ALL');
+            const tot = totals(aggregated);
+            multiMonthData[item.sheetName] = {
+              label: item.labelName,
+              rows: normalized,
+              totals: tot
+            };
+          }
+        })
+        .catch(() => { });
+    });
+
+    await Promise.all(fetchPromises);
+
+    const selectedSheet = document.getElementById('fMesSheet').value;
+    if (multiMonthData[selectedSheet]) {
+      rawRows = multiMonthData[selectedSheet].rows;
+      document.getElementById('filtersBar').style.display = 'flex';
+      populateFilters(rawRows);
+      buildLayout();
+      render();
+    } else {
+      const availableSheets = Object.keys(multiMonthData);
+      if (availableSheets.length > 0) {
+        const lastSheet = availableSheets[availableSheets.length - 1];
+        document.getElementById('fMesSheet').value = lastSheet;
+        rawRows = multiMonthData[lastSheet].rows;
+        document.getElementById('filtersBar').style.display = 'flex';
+        populateFilters(rawRows);
+        buildLayout();
+        render();
+      } else {
+        renderEvolutivoChart();
+        document.getElementById('content').innerHTML = `
+          <div class="empty">
+            <div class="big" style="color:var(--brand-orange);">Sin datos históricos</div>
+            No se encontraron registros activos en las pestañas consultadas.
+          </div>`;
+      }
+    }
+  }
+
+  function fetchSingleSheet(sheetName) {
+    const url = `${WEB_APP_URL}?sheet=${encodeURIComponent(sheetName)}`;
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        if (!data.error && Array.isArray(data)) {
+          rawRows = normalizeRows(data);
+          multiMonthData[sheetName] = {
+            label: sheetName,
+            rows: rawRows,
+            totals: totals(aggregate(rawRows, r => 'ALL'))
+          };
+          populateFilters(rawRows);
+          buildLayout();
+          render();
+        }
+      });
+  }
+
+  function parseDateKey(rawVal, fallbackMonth, fallbackYear) {
+    if (rawVal === undefined || rawVal === null || rawVal === '') return null;
+
+    // Número serial de Excel (ej: 46025)
+    if (typeof rawVal === 'number' && rawVal > 20000 && rawVal < 90000) {
+      const utcDays = Math.floor(rawVal - 25569);
+      const d = new Date(utcDays * 86400 * 1000);
+      if (!isNaN(d.getTime())) {
+        const dd = String(d.getUTCDate()).padStart(2, '0');
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const yyyy = d.getUTCFullYear();
+        return { sortKey: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
+      }
+    }
+
+    const s = String(rawVal).trim();
+
+    // Formato ISO: YYYY-MM-DD (con o sin hora)
+    let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if (m) {
+      const yyyy = m[1];
+      const mm = m[2].padStart(2, '0');
+      const dd = m[3].padStart(2, '0');
+      return { sortKey: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
+    }
+
+    // Formato DD/MM/YYYY o DD-MM-YYYY
+    m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+    if (m) {
+      const dd = m[1].padStart(2, '0');
+      const mm = m[2].padStart(2, '0');
+      const yyyy = m[3].length === 2 ? '20' + m[3] : m[3];
+      return { sortKey: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
+    }
+
+    // Solo número de día (1..31)
+    if (/^\d{1,2}$/.test(s)) {
+      const num = parseInt(s, 10);
+      if (num >= 1 && num <= 31) {
+        const dd = String(num).padStart(2, '0');
+        const mm = fallbackMonth || '01';
+        const yyyy = fallbackYear || '2026';
+        return { sortKey: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
+      }
+    }
+
+    // Fallback nativo Date
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      const dd = String(parsed.getDate()).padStart(2, '0');
+      const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+      const yyyy = parsed.getFullYear();
+      return { sortKey: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
+    }
+
+    return null;
+  }
+
+  function extractRowDate(r) {
+    const candidates = [
+      'Fecha', 'FECHA', 'fecha',
+      'Fecha Asignacion', 'FECHA ASIGNACION', 'Fecha_Asignacion', 'FECHA_ASIGNACION',
+      'Fecha Programada', 'FECHA PROGRAMADA', 'Fecha_Programada',
+      'Fecha Atencion', 'FECHA ATENCION', 'Fecha_Atencion',
+      'Fecha Cierre', 'FECHA CIERRE', 'Fecha_Cierre',
+      'Dia', 'DIA', 'Día', 'DÍA'
+    ];
+    for (const k of candidates) {
+      if (r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '') {
+        return r[k];
+      }
+    }
+    // Buscar cualquier llave que contenga "fecha" o "dia"
+    for (const k of Object.keys(r)) {
+      const lk = k.toLowerCase();
+      if ((lk.includes('fecha') || lk === 'dia' || lk === 'día') && r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '') {
+        return r[k];
+      }
+    }
+    return '';
+  }
+
+  function renderEvolutivoChart() {
+    const ctx = document.getElementById('evolutivoChart').getContext('2d');
+    const modo = document.getElementById('fChartModo').value;
+    const selectedSheet = document.getElementById('fMesSheet').value;
+    const monthMeta = monthList.find(m => m.sheetName === selectedSheet);
+
+    const negocio = document.getElementById('fNegocio') ? document.getElementById('fNegocio').value : '';
+    const tramo = document.getElementById('fTramo') ? document.getElementById('fTramo').value : '';
+    const cuadrilla = document.getElementById('fCuadrilla') ? document.getElementById('fCuadrilla').value : '';
+
+    const labels = [];
+    const dataAsignados = [];
+    const dataFinalizados = [];
+    const dataEfectividad = [];
+
+    const titleEl = document.getElementById('chartTitle');
+    const subtitleEl = document.getElementById('chartSubtitle');
+    const badgeEl = document.getElementById('chartActiveBadge');
+
+    if (cuadrilla) {
+      badgeEl.style.display = 'inline-block';
+      badgeEl.textContent = `CUADRILLA: ${cuadrilla}`;
+    } else {
+      badgeEl.style.display = 'none';
+    }
+
+    if (modo === 'diario') {
+      const mesTexto = monthMeta ? monthMeta.labelName : selectedSheet;
+      titleEl.textContent = `Evolutivo Diario — ${mesTexto}`;
+      subtitleEl.textContent = `Detalle día por día de Órdenes Asignadas vs Finalizadas y % de Efectividad en ${mesTexto}`;
+
+      const filteredForChart = rawRows.filter(r =>
+        (!negocio || r.negocio === negocio) &&
+        (!tramo || r.tramo === tramo) &&
+        (!cuadrilla || r.tecnico === cuadrilla)
+      );
+
+      const dayMap = new Map();
+      filteredForChart.forEach(r => {
+        const parsed = parseDateKey(r.fechaRaw, monthMeta?.month, monthMeta?.year);
+        const key = parsed ? parsed.sortKey : 'SIN_FECHA';
+        const lbl = parsed ? parsed.label : 'Sin Fecha';
+        if (!dayMap.has(key)) {
+          dayMap.set(key, { sortKey: key, label: lbl, asignados: 0, finalizado: 0 });
+        }
+        const entry = dayMap.get(key);
+        entry.asignados++;
+        if (r.estado === 'FINALIZADO') entry.finalizado++;
+      });
+
+      const sortedDays = [...dayMap.values()].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+      sortedDays.forEach(d => {
+        labels.push(d.label);
+        dataAsignados.push(d.asignados);
+        dataFinalizados.push(d.finalizado);
+        const ef = d.asignados ? ((d.finalizado / d.asignados) * 100).toFixed(1) : '0.0';
+        dataEfectividad.push(ef);
+      });
+    } else {
+      titleEl.textContent = 'Evolutivo Historico Mensual';
+      subtitleEl.textContent = 'Comparativa de Órdenes Asignadas vs Finalizadas (con cantidades) y % de Efectividad (con porcentajes)';
+
+      monthList.forEach(item => {
+        if (multiMonthData[item.sheetName]) {
+          let rowsMes = multiMonthData[item.sheetName].rows;
+          if (negocio || tramo || cuadrilla) {
+            rowsMes = rowsMes.filter(r =>
+              (!negocio || r.negocio === negocio) &&
+              (!tramo || r.tramo === tramo) &&
+              (!cuadrilla || r.tecnico === cuadrilla)
+            );
+          }
+          const t = totals(aggregate(rowsMes, r => 'ALL'));
+          labels.push(item.labelName);
+          dataAsignados.push(t.asignados);
+          dataFinalizados.push(t.finalizado);
+          dataEfectividad.push((t.efectividad * 100).toFixed(1));
+        }
+      });
+    }
+
+    if (evolutivoChartInstance) {
+      evolutivoChartInstance.destroy();
+    }
+
+    Chart.register(ChartDataLabels);
+
+    evolutivoChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            type: 'line',
+            label: '% Efectividad',
+            data: dataEfectividad,
+            borderColor: '#FF5A0A',
+            backgroundColor: '#FF5A0A',
+            borderWidth: 3,
+            fill: false,
+            yAxisID: 'yEfectividad',
+            tension: 0.3,
+            pointRadius: modo === 'diario' ? 4 : 6,
+            pointHoverRadius: 8,
+            datalabels: {
+              align: 'top',
+              anchor: 'end',
+              color: '#FF5A0A',
+              font: { family: 'JetBrains Mono', weight: 'bold', size: modo === 'diario' ? 10 : 11 },
+              formatter: (value) => value + '%'
+            }
+          },
+          {
+            type: 'bar',
+            label: 'Asignados',
+            data: dataAsignados,
+            backgroundColor: 'rgba(148, 163, 184, 0.45)',
+            borderColor: '#94A3B8',
+            borderWidth: 1,
+            borderRadius: 6,
+            yAxisID: 'yCantidades',
+            datalabels: {
+              align: 'end',
+              anchor: 'end',
+              color: '#475569',
+              font: { family: 'JetBrains Mono', weight: 'bold', size: 10 },
+              formatter: (value) => value > 0 ? value : ''
+            }
+          },
+          {
+            type: 'bar',
+            label: 'Finalizados',
+            data: dataFinalizados,
+            backgroundColor: 'rgba(22, 163, 74, 0.8)',
+            borderColor: '#16A34A',
+            borderWidth: 1,
+            borderRadius: 6,
+            yAxisID: 'yCantidades',
+            datalabels: {
+              align: 'end',
+              anchor: 'end',
+              color: '#15803D',
+              font: { family: 'JetBrains Mono', weight: 'bold', size: 10 },
+              formatter: (value) => value > 0 ? value : ''
+            }
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: { top: 25, right: 15, left: 10, bottom: 0 }
+        },
+        plugins: {
+          legend: { position: 'top', labels: { usePointStyle: true, font: { family: 'Plus Jakarta Sans', weight: '600' } } },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                if (context.dataset.yAxisID === 'yEfectividad') {
+                  return `Efectividad: ${context.raw}%`;
+                }
+                return `${context.dataset.label}: ${context.raw} OTs`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          yCantidades: {
+            type: 'linear',
+            position: 'left',
+            title: { display: true, text: 'Cantidad de OTs', font: { weight: 'bold' } },
+            grid: { color: '#E2E8F0' },
+            beginAtZero: true
+          },
+          yEfectividad: {
+            type: 'linear',
+            position: 'right',
+            title: { display: true, text: '% Efectividad', font: { weight: 'bold' } },
+            min: 0,
+            max: 100,
+            ticks: { callback: v => v + '%' },
+            grid: { drawOnChartArea: false }
+          }
+        }
+      }
+    });
+  }
+
+  function clean(v){ return (v===undefined||v===null) ? '' : String(v).trim(); }
+
+  function normalizeRows(json){
+    return json.map(r => {
+      let tecnico = clean(r['Tecnico']) || clean(r['Cuadrilla']) || clean(r['TÉCNICO']) || clean(r['CUADRILLA']);
+      const upper = tecnico.toUpperCase();
+      if (TECNICO_ALIAS[upper]) tecnico = TECNICO_ALIAS[upper];
+      return {
+        negocio: clean(r['NEGOCIO']) || clean(r['Negocio']),
+        codigo: clean(r['Codigo']) || clean(r['Código']),
+        distrito: clean(r['Distrito']) || clean(r['DISTRITO']),
+        estado: (clean(r['Estado']) || clean(r['ESTADO'])).toUpperCase(),
+        tecnico: tecnico,
+        tramo: clean(r['Tramo']) || clean(r['TRAMO']),
+        fechaRaw: extractRowDate(r)
+      };
+    }).filter(r => r.distrito || r.tecnico);
+  }
+
+  function populateFilters(rows){
+    fillSelect('fNegocio', uniqueSorted(rows.map(r=>r.negocio)), 'Todos');
+    fillSelect('fTramo', uniqueSorted(rows.map(r=>r.tramo)), 'Todos');
+    fillSelect('fCuadrilla', uniqueSorted(rows.map(r=>r.tecnico)), 'Todas');
+  }
+  function uniqueSorted(arr){
+    return [...new Set(arr.filter(Boolean))].sort();
+  }
+  function fillSelect(id, values, defaultLabel = 'Todos'){
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    sel.innerHTML = `<option value="">${defaultLabel}</option>` + values.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    sel.value = values.includes(current) ? current : '';
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  document.getElementById('fNegocio').addEventListener('change', render);
+  document.getElementById('fTramo').addEventListener('change', render);
+  document.getElementById('fCuadrilla').addEventListener('change', render);
+  document.getElementById('fBuscar').addEventListener('input', render);
+  document.getElementById('btnReset').addEventListener('click', () => {
+    document.getElementById('fNegocio').value = '';
+    document.getElementById('fTramo').value = '';
+    document.getElementById('fCuadrilla').value = '';
+    document.getElementById('fBuscar').value = '';
+    render();
+  });
+  document.getElementById('btnExport').addEventListener('click', exportExcel);
+
+  function selectCuadrilla(tecName) {
+    const sel = document.getElementById('fCuadrilla');
+    // Toggle: si se hace clic de nuevo en la misma cuadrilla seleccionada, limpia la selección
+    if (sel.value === tecName) {
+      sel.value = '';
+    } else {
+      sel.value = tecName;
+    }
+    render();
+  }
+
+  function getFilteredRows(){
+    const negocio = document.getElementById('fNegocio').value;
+    const tramo = document.getElementById('fTramo').value;
+    const cuadrilla = document.getElementById('fCuadrilla').value;
+    return rawRows.filter(r =>
+      (!negocio || r.negocio === negocio) &&
+      (!tramo || r.tramo === tramo) &&
+      (!cuadrilla || r.tecnico === cuadrilla)
+    );
+  }
+
+  function aggregate(rows, keyFn){
+    const map = new Map();
+    rows.forEach(r => {
+      const key = keyFn(r);
+      if (!key) return;
+      if (!map.has(key)) map.set(key, {key, asignados:0, finalizado:0, cancelado:0, reprograma:0, enProceso:0, rescate:0, ausente:0, sinFftt:0});
+      const g = map.get(key);
+      g.asignados++;
+      if (r.estado === 'FINALIZADO') g.finalizado++;
+      else if (r.estado === 'CANCELADO') g.cancelado++;
+      else if (r.estado === 'REPROGRAMA') g.reprograma++;
+      else if (r.estado === 'EN PROCESO') g.enProceso++;
+      else if (r.estado === 'RESCATE') g.rescate++;
+      else if (r.estado === 'AUSENTE') g.ausente++;
+      else if (r.estado === 'SIN FACILIDADES TECNICAS' || r.estado === 'SIN FACILIDADES TÉCNICAS') g.sinFftt++;
+    });
+    return [...map.values()].map(g => {
+      const pendiente = g.asignados - g.finalizado - g.cancelado - g.reprograma - g.rescate - g.ausente - g.sinFftt;
+      const efectividad = g.asignados ? g.finalizado / g.asignados : 0;
+      const productividad = g.asignados ? (g.finalizado + g.cancelado + g.reprograma) / g.asignados : 0;
+      const pctCancel = g.asignados ? g.cancelado / g.asignados : 0;
+      const pctRepro = g.asignados ? g.reprograma / g.asignados : 0;
+      return {...g, pendiente, efectividad, productividad, pctCancel, pctRepro};
+    });
+  }
+
+  function totals(list){
+    const t = {asignados:0, finalizado:0, cancelado:0, reprograma:0, pendiente:0, enProceso:0, rescate:0, ausente:0, sinFftt:0};
+    list.forEach(g => { t.asignados+=g.asignados; t.finalizado+=g.finalizado; t.cancelado+=g.cancelado; t.reprograma+=g.reprograma; t.pendiente+=g.pendiente; t.enProceso+=g.enProceso; t.rescate+=(g.rescate||0); t.ausente+=(g.ausente||0); t.sinFftt+=(g.sinFftt||0); });
+    t.efectividad = t.asignados ? t.finalizado/t.asignados : 0;
+    t.productividad = t.asignados ? (t.finalizado+t.cancelado+t.reprograma)/t.asignados : 0;
+    t.pctCancel = t.asignados ? t.cancelado/t.asignados : 0;
+    t.pctRepro = t.asignados ? t.reprograma/t.asignados : 0;
+    t.pctRescate = t.asignados ? t.rescate/t.asignados : 0;
+    t.pctAusente = t.asignados ? t.ausente/t.asignados : 0;
+    t.pctSinFftt = t.asignados ? t.sinFftt/t.asignados : 0;
+    return t;
+  }
+
+  function pct(x){ return (x*100).toFixed(0) + '%'; }
+
+  function buildLayout(){
+    if (layoutBuilt) return;
+    document.getElementById('content').innerHTML = `
+      <div class="panels">
+        <div class="panel" id="panel-zona"></div>
+        <div class="panel" id="panel-tecnico"></div>
+      </div>`;
+    layoutBuilt = true;
+  }
+
+  function render(){
+    if (!rawRows.length) return;
+    const search = document.getElementById('fBuscar').value.trim().toLowerCase();
+    const filtered = getFilteredRows();
+
+    let zonaList = aggregate(filtered, r => r.distrito);
+    let tecList = aggregate(filtered, r => r.tecnico);
+
+    if (search){
+      zonaList = zonaList.filter(g => g.key.toLowerCase().includes(search));
+      tecList = tecList.filter(g => g.key.toLowerCase().includes(search));
+    }
+
+    const globalTotals = totals(aggregate(filtered, r => 'ALL'));
+    renderKpis(globalTotals);
+    renderEvolutivoChart();
+
+    renderPanel('zona', 'Por zona (distrito)', zonaList);
+    renderPanel('tecnico', 'Por técnico (cuadrilla)', tecList);
+  }
+
+  const ICONS = {
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="8.5 12.5 11 15 16 9"></polyline></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 15.5 14"></polyline></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>',
+    trend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 6"></polyline><polyline points="15 6 21 6 21 12"></polyline></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+    userMinus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="18" y1="8" x2="23" y2="8"></line></svg>',
+    wifiOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>'
+  };
+
+  function renderKpis(t){
+    const tecnicosActivos = new Set(getFilteredRows().map(r => r.tecnico).filter(Boolean)).size;
+    const productividadProm = tecnicosActivos > 0 ? (t.finalizado / tecnicosActivos).toFixed(1) : '0.0';
+
+    const cards = [
+      {label:'Total Asignados', value: String(t.asignados), sub: t.asignados + ' registros', icon:'layers', accent:'#0F172A', accentSoft:'rgba(15, 23, 42, 0.08)'},
+      {label:'Efectivos', value: String(t.finalizado), subPill: pct(t.efectividad) + ' Efec.', icon:'check', accent:'var(--green)', accentSoft:'var(--green-soft)'},
+      {label:'Reprogramados', value: String(t.reprograma), subPill: pct(t.pctRepro) + ' Reprog.', icon:'clock', accent:'var(--amber)', accentSoft:'var(--amber-soft)'},
+      {label:'Cancelados', value: String(t.cancelado), subPill: pct(t.pctCancel) + ' Canc.', icon:'x', accent:'var(--red)', accentSoft:'var(--red-soft)'},
+      {label:'Rescate', value: String(t.rescate), subPill: pct(t.pctRescate) + ' Rescate', icon:'alert', accent:'#8B5CF6', accentSoft:'rgba(139, 92, 246, 0.1)'},
+      {label:'Ausentes', value: String(t.ausente), subPill: pct(t.pctAusente) + ' Ausente', icon:'userMinus', accent:'#64748B', accentSoft:'rgba(100, 116, 139, 0.1)'},
+      {label:'Sin FFTT', value: String(t.sinFftt), subPill: pct(t.pctSinFftt) + ' Sin FFTT', icon:'wifiOff', accent:'#E11D48', accentSoft:'rgba(225, 29, 72, 0.1)'},
+      {label:'Productividad Prom.', value: productividadProm, sub:'Efectivos x técnico', icon:'trend', accent:'var(--brand-orange)', accentSoft:'var(--brand-orange-soft)'}
+    ];
+
+    document.getElementById('kpiSection').innerHTML = `<div class="kpis">${
+      cards.map(c => `
+        <div class="kpi" style="--accent:${c.accent};--accent-soft:${c.accentSoft}">
+          <div class="kpi-icon">${ICONS[c.icon]}</div>
+          <div class="label">${c.label}</div>
+          <div class="value">${c.value}</div>
+          ${c.subPill ? `<div class="sub-pill">${c.subPill}</div>` : `<div class="sub">${c.sub}</div>`}
+        </div>`).join('')
+    }</div>`;
+  }
+
+  function renderPanel(id, title, list){
+    const panel = document.getElementById('panel-' + id);
+    if (!panel) return;
+
+    const state = sortState[id];
+    const sorted = [...list].sort((a,b) => (a[state.key] > b[state.key] ? 1 : -1) * state.dir);
+    const t = totals(list);
+    const selectedCuadrilla = document.getElementById('fCuadrilla').value;
+
+    const subText = id === 'zona'
+      ? `${list.length} distritos · ${t.asignados} OT en el filtro actual`
+      : `${list.length} técnicos · ${t.asignados} OT ${selectedCuadrilla ? '(filtrado por selección)' : '· Haz clic en un técnico para filtrar'}`;
+
+    const bannerHtml = (id === 'tecnico' && selectedCuadrilla)
+      ? `<div class="selected-tec-banner">
+           <span>${escapeHtml(selectedCuadrilla)}</span>
+           <button type="button" id="btnClearTecSelection" title="Ver todos los técnicos">×</button>
+         </div>`
+      : '';
+
+    panel.innerHTML = `
+      <div class="panel-header-flex">
+        <div>
+          <h2>${title}</h2>
+          <div class="panel-sub">${subText}</div>
+        </div>
+        ${bannerHtml}
+      </div>
+      <div class="barchart">${barChartHtml(sorted, id === 'tecnico', selectedCuadrilla)}</div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th data-key="key">${id === 'zona' ? 'ZONA' : 'TÉCNICO'}</th>
+              <th data-key="asignados">ASIG.</th>
+              <th data-key="finalizado">FINAL.</th>
+              <th data-key="cancelado">CANC.</th>
+              <th data-key="reprograma">REPROG.</th>
+              <th data-key="rescate">RESC.</th>
+              <th data-key="ausente">AUS.</th>
+              <th data-key="sinFftt">SIN FFTT</th>
+              <th data-key="pendiente">PEND.</th>
+              <th data-key="efectividad">EFECT.</th>
+              <th data-key="productividad">PRODUCT.</th>
+              <th data-key="indicador">INDICADOR</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sorted.map(g => rowHtml(g, id === 'tecnico', selectedCuadrilla === g.key)).join('')}
+            <tr class="total-row">
+              <td>TOTAL</td>
+              <td>${t.asignados}</td>
+              <td>${t.finalizado}</td>
+              <td>${t.cancelado}</td>
+              <td>${t.reprograma}</td>
+              <td>${t.rescate}</td>
+              <td>${t.ausente}</td>
+              <td>${t.sinFftt}</td>
+              <td>${t.pendiente}</td>
+              <td>${pct(t.efectividad)}</td>
+              <td>${pct(t.productividad)}</td>
+              <td>${indicadorHtml(t.efectividad, t.asignados, t.finalizado)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    panel.querySelectorAll('thead th').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        if (state.key === key) state.dir *= -1; else { state.key = key; state.dir = 1; }
+        renderPanel(id, title, list);
+      });
+    });
+
+    if (id === 'tecnico') {
+      const btnClear = panel.querySelector('#btnClearTecSelection');
+      if (btnClear) {
+        btnClear.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectCuadrilla('');
+        });
+      }
+
+      panel.querySelectorAll('tbody tr.clickable-row').forEach(tr => {
+        tr.addEventListener('click', () => {
+          selectCuadrilla(tr.dataset.tec);
+        });
+      });
+
+      panel.querySelectorAll('.bar-row.clickable').forEach(row => {
+        row.addEventListener('click', () => {
+          selectCuadrilla(row.dataset.tec);
+        });
+      });
+    }
+  }
+
+  function barChartHtml(list, isClickable = false, selectedKey = ''){
+    if (!list.length) return '<div class="barchart-empty">Sin datos para graficar</div>';
+    const top = [...list].sort((a,b)=>b.efectividad-a.efectividad).slice(0,12);
+    return top.map(g => {
+      const widthPct = Math.max(Math.round(g.efectividad*100), g.efectividad>0?2:0);
+      const cls = g.efectividad >= OBJETIVO ? 'ok' : 'bad';
+      const activeCls = (isClickable && selectedKey === g.key) ? ' active-row' : '';
+      return `
+        <div class="bar-row ${isClickable ? 'clickable' : ''}${activeCls}" ${isClickable ? `data-tec="${escapeHtml(g.key)}" title="Clic para filtrar por ${escapeHtml(g.key)}"` : ''}>
+          <div class="bar-label" title="${escapeHtml(g.key)}">${escapeHtml(g.key)}</div>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${widthPct}%"></div></div>
+          <div class="bar-pct">${pct(g.efectividad)}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function rowHtml(g, isClickable = false, isSelected = false){
+    const rowClasses = [
+      isClickable ? 'clickable-row' : '',
+      isSelected ? 'selected-row' : ''
+    ].filter(Boolean).join(' ');
+
+    return `<tr class="${rowClasses}" ${isClickable ? `data-tec="${escapeHtml(g.key)}" title="Clic para ver solo información de ${escapeHtml(g.key)}"` : ''}>
+      <td title="${escapeHtml(g.key)}">${escapeHtml(g.key)}</td>
+      <td>${g.asignados}</td>
+      <td>${g.finalizado}</td>
+      <td>${g.cancelado}</td>
+      <td>${g.reprograma}</td>
+      <td>${g.rescate}</td>
+      <td>${g.ausente}</td>
+      <td>${g.sinFftt}</td>
+      <td class="${g.enProceso ? 'flag-proc' : ''}">${g.pendiente}</td>
+      <td>${pct(g.efectividad)}</td>
+      <td>${pct(g.productividad)}</td>
+      <td>${indicadorHtml(g.efectividad, g.asignados, g.finalizado)}</td>
+    </tr>`;
+  }
+
+  function indicadorHtml(efectividad, asignados, finalizado){
+    if (efectividad >= OBJETIVO) return '<span class="pill ok">OK</span>';
+    const objetivoCant = Math.ceil(asignados * OBJETIVO);
+    const falta = objetivoCant - finalizado;
+    return `<span class="pill bad">Falta ${falta} (${pct(OBJETIVO - efectividad)})</span>`;
+  }
+
+  function exportExcel(){
+    if (!rawRows.length) return;
+    const filtered = getFilteredRows();
+    const zonaList = aggregate(filtered, r => r.distrito);
+    const tecList = aggregate(filtered, r => r.tecnico);
+
+    const toSheetRows = (list) => {
+      const tz = totals(list);
+      const header = ['GRUPO','ASIGNADOS','FINALIZADO','CANCELADO','REPROGRAMA','RESCATE','AUSENTE','SIN FFTT','PENDIENTE','EFECTIVIDAD','PRODUCTIVIDAD','% CANCELACION','% REPROGRAMACION','INDICADOR'];
+      const rows = list.sort((a,b)=> a.key.localeCompare(b.key)).map(g => [
+        g.key, g.asignados, g.finalizado, g.cancelado, g.reprograma, g.rescate, g.ausente, g.sinFftt, g.pendiente,
+        +(g.efectividad*100).toFixed(1)+'%', +(g.productividad*100).toFixed(1)+'%',
+        +(g.pctCancel*100).toFixed(1)+'%', +(g.pctRepro*100).toFixed(1)+'%',
+        g.efectividad >= OBJETIVO ? 'OK' : ('Falta ' + (Math.ceil(g.asignados*OBJETIVO)-g.finalizado))
+      ]);
+      rows.push(['TOTAL', tz.asignados, tz.finalizado, tz.cancelado, tz.reprograma, tz.rescate, tz.ausente, tz.sinFftt, tz.pendiente,
+        +(tz.efectividad*100).toFixed(1)+'%', +(tz.productividad*100).toFixed(1)+'%',
+        +(tz.pctCancel*100).toFixed(1)+'%', +(tz.pctRepro*100).toFixed(1)+'%',
+        tz.efectividad >= OBJETIVO ? 'OK' : ('Falta ' + (Math.ceil(tz.asignados*OBJETIVO)-tz.finalizado))]);
+      return [header, ...rows];
+    };
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toSheetRows(zonaList)), 'POR_ZONA');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toSheetRows(tecList)), 'POR_TECNICO');
+    const stamp = new Date().toISOString().slice(0,10);
+    XLSX.writeFile(wb, `Reportes_Gestion_${stamp}.xlsx`);
+  }
+})();
+</script>
+
+</body>
+</html>
