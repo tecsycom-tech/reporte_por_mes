@@ -214,6 +214,7 @@
   }
 
   .btn:hover { background: var(--brand-orange-hover); }
+  .btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
   .btn.secondary {
     background: var(--panel-2);
@@ -599,6 +600,12 @@
     color: var(--brand-orange);
     font-weight: 600;
   }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .spinning { animation: spin 1s linear infinite; }
 </style>
 </head>
 <body>
@@ -623,7 +630,7 @@
         <select id="fMesSheet"></select>
       </div>
       <button class="btn" id="btnSincronizar">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.65-5.65"/></svg>
+        <svg id="syncIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.65-5.65"/></svg>
         Sincronizar Todo
       </button>
     </div>
@@ -700,6 +707,7 @@
   let sortState = { zona: {key:'efectividad', dir:-1}, tecnico: {key:'efectividad', dir:-1} };
   let layoutBuilt = false;
   let evolutivoChartInstance = null;
+  let isSyncing = false;
 
   function initMonthSelector() {
     const sel = document.getElementById('fMesSheet');
@@ -732,7 +740,9 @@
     document.getElementById('fChartModo').value = 'diario';
     if (multiMonthData[selectedSheet]) {
       rawRows = multiMonthData[selectedSheet].rows;
+      document.getElementById('filtersBar').style.display = 'flex';
       populateFilters(rawRows);
+      buildLayout();
       render();
     } else {
       fetchSingleSheet(selectedSheet);
@@ -746,6 +756,16 @@
   document.getElementById('btnSincronizar').addEventListener('click', fetchAllMonthsData);
 
   async function fetchAllMonthsData() {
+    if (isSyncing) return;
+    isSyncing = true;
+
+    const btnSync = document.getElementById('btnSincronizar');
+    const syncIcon = document.getElementById('syncIcon');
+    btnSync.disabled = true;
+    syncIcon.classList.add('spinning');
+
+    // Reiniciar estado visual y bandera layoutBuilt antes de mostrar el mensaje de carga
+    layoutBuilt = false;
     document.getElementById('filtersBar').style.display = 'none';
     document.getElementById('kpiSection').innerHTML = '';
     document.getElementById('content').innerHTML = `
@@ -754,59 +774,69 @@
         Consultando información histórica de Google Sheets.
       </div>`;
 
-    multiMonthData = {};
+    const freshData = {};
 
-    const fetchPromises = monthList.map(item => {
-      const url = `${WEB_APP_URL}?sheet=${encodeURIComponent(item.sheetName)}`;
-      return fetch(url)
-        .then(res => res.json())
-        .then(data => {
-          if (!data.error && Array.isArray(data) && data.length > 0) {
-            const normalized = normalizeRows(data);
-            const aggregated = aggregate(normalized, r => 'ALL');
-            const tot = totals(aggregated);
-            multiMonthData[item.sheetName] = {
-              label: item.labelName,
-              rows: normalized,
-              totals: tot
-            };
-          }
-        })
-        .catch(() => { });
-    });
+    try {
+      const fetchPromises = monthList.map(item => {
+        const url = `${WEB_APP_URL}?sheet=${encodeURIComponent(item.sheetName)}&t=${Date.now()}`;
+        return fetch(url)
+          .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(data => {
+            if (data && !data.error && Array.isArray(data) && data.length > 0) {
+              const normalized = normalizeRows(data);
+              const aggregated = aggregate(normalized, r => 'ALL');
+              const tot = totals(aggregated);
+              freshData[item.sheetName] = {
+                label: item.labelName,
+                rows: normalized,
+                totals: tot
+              };
+            }
+          })
+          .catch(() => { });
+      });
 
-    await Promise.all(fetchPromises);
+      await Promise.all(fetchPromises);
+      multiMonthData = freshData;
 
-    const selectedSheet = document.getElementById('fMesSheet').value;
-    if (multiMonthData[selectedSheet]) {
-      rawRows = multiMonthData[selectedSheet].rows;
-      document.getElementById('filtersBar').style.display = 'flex';
-      populateFilters(rawRows);
-      buildLayout();
-      render();
-    } else {
-      const availableSheets = Object.keys(multiMonthData);
-      if (availableSheets.length > 0) {
-        const lastSheet = availableSheets[availableSheets.length - 1];
-        document.getElementById('fMesSheet').value = lastSheet;
-        rawRows = multiMonthData[lastSheet].rows;
+      const selectedSheet = document.getElementById('fMesSheet').value;
+      if (multiMonthData[selectedSheet]) {
+        rawRows = multiMonthData[selectedSheet].rows;
         document.getElementById('filtersBar').style.display = 'flex';
         populateFilters(rawRows);
-        buildLayout();
+        buildLayout(true);
         render();
       } else {
-        renderEvolutivoChart();
-        document.getElementById('content').innerHTML = `
-          <div class="empty">
-            <div class="big" style="color:var(--brand-orange);">Sin datos históricos</div>
-            No se encontraron registros activos en las pestañas consultadas.
-          </div>`;
+        const availableSheets = Object.keys(multiMonthData);
+        if (availableSheets.length > 0) {
+          const lastSheet = availableSheets[availableSheets.length - 1];
+          document.getElementById('fMesSheet').value = lastSheet;
+          rawRows = multiMonthData[lastSheet].rows;
+          document.getElementById('filtersBar').style.display = 'flex';
+          populateFilters(rawRows);
+          buildLayout(true);
+          render();
+        } else {
+          renderEvolutivoChart();
+          document.getElementById('content').innerHTML = `
+            <div class="empty">
+              <div class="big" style="color:var(--brand-orange);">Sin datos históricos</div>
+              No se encontraron registros activos en las pestañas consultadas.
+            </div>`;
+        }
       }
+    } finally {
+      isSyncing = false;
+      btnSync.disabled = false;
+      syncIcon.classList.remove('spinning');
     }
   }
 
   function fetchSingleSheet(sheetName) {
-    const url = `${WEB_APP_URL}?sheet=${encodeURIComponent(sheetName)}`;
+    const url = `${WEB_APP_URL}?sheet=${encodeURIComponent(sheetName)}&t=${Date.now()}`;
     fetch(url)
       .then(res => res.json())
       .then(data => {
@@ -817,8 +847,9 @@
             rows: rawRows,
             totals: totals(aggregate(rawRows, r => 'ALL'))
           };
+          document.getElementById('filtersBar').style.display = 'flex';
           populateFilters(rawRows);
-          buildLayout();
+          buildLayout(true);
           render();
         }
       });
@@ -827,7 +858,6 @@
   function parseDateKey(rawVal, fallbackMonth, fallbackYear) {
     if (rawVal === undefined || rawVal === null || rawVal === '') return null;
 
-    // Número serial de Excel (ej: 46025)
     if (typeof rawVal === 'number' && rawVal > 20000 && rawVal < 90000) {
       const utcDays = Math.floor(rawVal - 25569);
       const d = new Date(utcDays * 86400 * 1000);
@@ -841,7 +871,6 @@
 
     const s = String(rawVal).trim();
 
-    // Formato ISO: YYYY-MM-DD (con o sin hora)
     let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
     if (m) {
       const yyyy = m[1];
@@ -850,7 +879,6 @@
       return { sortKey: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
     }
 
-    // Formato DD/MM/YYYY o DD-MM-YYYY
     m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
     if (m) {
       const dd = m[1].padStart(2, '0');
@@ -859,7 +887,6 @@
       return { sortKey: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
     }
 
-    // Solo número de día (1..31)
     if (/^\d{1,2}$/.test(s)) {
       const num = parseInt(s, 10);
       if (num >= 1 && num <= 31) {
@@ -870,7 +897,6 @@
       }
     }
 
-    // Fallback nativo Date
     const parsed = new Date(s);
     if (!isNaN(parsed.getTime())) {
       const dd = String(parsed.getDate()).padStart(2, '0');
@@ -896,7 +922,6 @@
         return r[k];
       }
     }
-    // Buscar cualquier llave que contenga "fecha" o "dia"
     for (const k of Object.keys(r)) {
       const lk = k.toLowerCase();
       if ((lk.includes('fecha') || lk === 'dia' || lk === 'día') && r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '') {
@@ -1146,7 +1171,6 @@
 
   function selectCuadrilla(tecName) {
     const sel = document.getElementById('fCuadrilla');
-    // Toggle: si se hace clic de nuevo en la misma cuadrilla seleccionada, limpia la selección
     if (sel.value === tecName) {
       sel.value = '';
     } else {
@@ -1207,8 +1231,8 @@
 
   function pct(x){ return (x*100).toFixed(0) + '%'; }
 
-  function buildLayout(){
-    if (layoutBuilt) return;
+  function buildLayout(force = false){
+    if (layoutBuilt && !force && document.getElementById('panel-zona')) return;
     document.getElementById('content').innerHTML = `
       <div class="panels">
         <div class="panel" id="panel-zona"></div>
@@ -1219,6 +1243,7 @@
 
   function render(){
     if (!rawRows.length) return;
+    buildLayout();
     const search = document.getElementById('fBuscar').value.trim().toLowerCase();
     const filtered = getFilteredRows();
 
